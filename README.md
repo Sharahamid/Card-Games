@@ -5,6 +5,23 @@ The app is hosted free on **GitHub Pages**, the scores are stored in **Firebase*
 
 ---
 
+## 📱 Android app (APK) — for your phone
+
+GitHub builds the app automatically. To install it:
+
+1. On your Android phone, open **https://github.com/Sharahamid/Card-Games/releases/tag/latest**
+2. Under **Assets**, tap **Scoreboard.apk** to download it.
+3. Open the downloaded file. If Android asks, tap **Settings → Allow from this source**, go back, and tap **Install**.
+4. If **Play Protect** warns that the app is unknown, tap **More details → Install anyway** (normal for apps not from the Play Store).
+5. Open **Scoreboard** from your home screen. You can uninstall the old APK from the converter website.
+
+The app opens your scoreboard link full screen, keeps clear of the phone's own buttons, reloads by itself after 10+ minutes in the background,
+shows a **Try again** screen if there's no internet, and needs **back pressed twice** to close.
+Changes you deploy in Apps Script show up in the app automatically — no reinstall needed.
+A new APK is only built when the files in the `android/` folder change.
+
+---
+
 ## One-time setup (about 20–30 minutes)
 
 ### Part A — Create the Firebase "score box" (free)
