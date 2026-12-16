@@ -2,6 +2,8 @@ package com.sharahamid.scoreboard;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -13,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -48,10 +51,17 @@ public class MainActivity extends Activity {
     private long pausedAt = 0;
     private long lastBack = 0;
     private boolean pageFailed = false;
+    private SharedPreferences prefs;
+    private volatile boolean landscape = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Upright or sideways — remembered from last time
+        prefs = getSharedPreferences("scoreboard", MODE_PRIVATE);
+        landscape = prefs.getBoolean("landscape", false);
+        applyOrientation();
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG);
@@ -74,6 +84,9 @@ public class MainActivity extends Activity {
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(web, true);    // Google's page sits in a frame and needs these
+
+        // Lets the rotate switch on the page turn the app sideways and back
+        web.addJavascriptInterface(new Bridge(), "ScoreboardNative");
 
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
@@ -126,6 +139,26 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(APP_URL);
+    }
+
+    private void applyOrientation() {
+        setRequestedOrientation(landscape
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+    }
+
+    /** What the page's rotate switch can call. */
+    class Bridge {
+        @JavascriptInterface
+        public boolean isLandscape() { return landscape; }
+
+        @JavascriptInterface
+        public boolean toggleOrientation() {
+            landscape = !landscape;
+            prefs.edit().putBoolean("landscape", landscape).apply();
+            runOnUiThread(MainActivity.this::applyOrientation);
+            return landscape;
+        }
     }
 
     /** A simple dark screen with a "Try again" button, shown when the page can't load. */
