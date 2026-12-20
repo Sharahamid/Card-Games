@@ -2,3 +2,7 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+public-app/android/.gradle/
+public-app/android/build/
+public-app/android/app/build/
+public-app/android/local.properties

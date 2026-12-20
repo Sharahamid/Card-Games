@@ -1,0 +1,70 @@
+# Builds Scoreboard+ — the version for everyone, where each person signs in with Google
+# and gets their own Google Sheet. It is published on its own Releases entry
+# ("scoreboard-plus"), so the original Scoreboard.apk on "latest" is never touched.
+name: Build Scoreboard+ APK (for everyone)
+
+on:
+  push:
+    paths:
+      - 'public-app/**'
+      - 'index.html'
+      - 'app.js'
+      - 'logic.js'
+      - '.github/workflows/build-public-apk.yml'
+  workflow_dispatch:   # also lets you start a build by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the signing password is set
+        env:
+          SCOREBOARD_PLUS_KEY_PASSWORD: ${{ secrets.SCOREBOARD_PLUS_KEY_PASSWORD }}
+        run: |
+          if [ -z "$SCOREBOARD_PLUS_KEY_PASSWORD" ]; then
+            echo "::error::Add the repository secret SCOREBOARD_PLUS_KEY_PASSWORD (Settings → Secrets and variables → Actions), then run this again."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build the app
+        env:
+          SCOREBOARD_PLUS_KEY_PASSWORD: ${{ secrets.SCOREBOARD_PLUS_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: gradle -p public-app/android --no-daemon assembleRelease
+
+      - name: Name the file
+        run: |
+          mkdir -p out
+          cp public-app/android/app/build/outputs/apk/release/app-release.apk out/Scoreboard-Plus.apk
+
+      - name: Keep a copy on the Actions page
+        uses: actions/upload-artifact@v4
+        with:
+          name: Scoreboard-Plus-apk-1.0.${{ github.run_number }}
+          path: out/Scoreboard-Plus.apk
+
+      - name: Publish on the Releases page (its own entry, always the newest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete scoreboard-plus --yes --cleanup-tag || true
+          gh release create scoreboard-plus out/Scoreboard-Plus.apk \
+            --target "${{ github.sha }}" \
+            --latest=false \
+            --title "Scoreboard+ 1.0.${{ github.run_number }} (for everyone)" \
+            --notes "Download **Scoreboard-Plus.apk** below on an Android phone and tap it to install. Sign in with your Google account, and your scores are saved to your own Google Sheet."

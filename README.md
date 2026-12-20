@@ -22,6 +22,14 @@ A new APK is only built when the files in the `android/` folder change.
 
 ---
 
+## 🌍 Scoreboard+ — a separate app for everyone
+
+Want other people to use the scoreboard too? **Scoreboard+** is a second app that installs next to this one.
+Each person signs in with their own Google account and gets their own Google Sheet.
+See **[public-app/README.md](public-app/README.md)** for setup and the download link.
+
+---
+
 ## One-time setup (about 20–30 minutes)
 
 ### Part A — Create the Firebase "score box" (free)

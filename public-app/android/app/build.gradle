@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The screens are shared with the original Scoreboard: index.html, app.js and logic.js
+// come from the top of the repository; store.js (each person's own Google Sheet) comes
+// from public-app/web. They are copied into the app at build time.
+def webOut = file("$buildDir/generated/webassets")
+def repoRoot = rootProject.file('../..')
+tasks.register('copyWeb', Sync) {
+    from(repoRoot) {
+        include 'index.html', 'app.js', 'logic.js', 'icons/**'
+    }
+    from(rootProject.file('../web'))
+    into new File(webOut, 'web')
+}
+preBuild.dependsOn 'copyWeb'
+
+android {
+    namespace 'com.sharahamid.scoreboardplus'
+    compileSdk 35
+
+    defaultConfig {
+        // A different id from the original Scoreboard, so both apps can be installed side by side
+        applicationId 'com.sharahamid.scoreboardplus'
+        minSdk 24
+        targetSdk 35
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName(System.getenv('VERSION_NAME') ?: '1.0')
+    }
+
+    sourceSets {
+        main { assets.srcDirs += [webOut] }
+    }
+
+    // The key's password is kept in the GitHub secret SCOREBOARD_PLUS_KEY_PASSWORD, never in the code.
+    // Google sign-in is tied to this key (its SHA-1 is registered in Google Cloud).
+    signingConfigs {
+        everyone {
+            storeFile file('scoreboardplus.keystore')
+            storePassword System.getenv('SCOREBOARD_PLUS_KEY_PASSWORD') ?: ''
+            keyAlias 'scoreboardplus'
+            keyPassword System.getenv('SCOREBOARD_PLUS_KEY_PASSWORD') ?: ''
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.everyone
+        }
+        debug {
+            signingConfig signingConfigs.everyone
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+}
